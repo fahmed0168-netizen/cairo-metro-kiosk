@@ -123,8 +123,9 @@
   .kpass-doc.got { border-color: #4f9a5e; }
   .kpass-doc.got .tick { background: #4f9a5e; border-color: #4f9a5e; }
   .kpass-doc small { display: block; color: #8d9cb2; font-size: 11px; }
-  .kpass-total { margin-top: auto; font-size: 15px; color: #ffd75e; font-weight: 700; }
-  .kpass-actions { display: flex; gap: 8px; margin-top: 10px; }
+  .kpass-total { margin-top: auto; font-size: 15px; color: #ffd75e; font-weight: 700;
+    width: 100%; box-sizing: border-box; }
+  .kpass-actions { display: flex; gap: 8px; margin-top: 10px; flex: 0 0 auto; }
   #kPassIssue { flex: 2; background: #d8352a; color: #fff; border: 0; border-radius: 9px; padding: 13px;
     font-size: 15px; font-weight: 700; }
   #kPassIssue[disabled] { background: #4a3030; color: #8a7a7a; }
@@ -132,16 +133,46 @@
     border-radius: 9px; padding: 13px; font-size: 14px; }
   #kClose { background: #222a38; color: #cfd8e6; border: 1px solid #3a465c; border-radius: 8px;
     padding: 10px 14px; font-size: 13px; }
-  small { display: block; font-size: 10px; font-weight: 400; opacity: .62; letter-spacing: .3px;
-    direction: ltr; unicode-bidi: isolate; }
-  .kpass-term { display: flex; flex-direction: column; align-items: center; gap: 2px; }
+  .kpass-top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+  .kpass-steps { display: flex; align-items: center; gap: 8px; font-size: 12px; }
+  .kpass-steps b { background: #24304a; color: #ffd75e; padding: 3px 9px; border-radius: 20px; font-size: 11.5px; }
+  .kpass-steps span { color: #9fb0c8; }
+  .kpass-bar { height: 4px; border-radius: 3px; background: #232b3b; margin-bottom: 12px; overflow: hidden; }
+  .kpass-bar i { display: block; height: 100%; width: 50%; background: #ffd75e; transition: width .25s ease; }
+  .kpass-step { display: none; flex: 1 1 auto; min-height: 0; flex-direction: column; overflow-y: auto; }
+  .kpass-step.on { display: flex; justify-content: center; }
+  .kpass-ask { font-size: 15px; font-weight: 600; margin-bottom: 10px; color: #e8eef8; }
+  .kpass-note { font-size: 12px; color: #8d9cb2; margin-top: 10px; line-height: 1.5; }
+  .kpass-term { position: relative; display: flex; flex-direction: column; align-items: center; gap: 3px;
+    padding: 14px 8px 12px; transition: border-color .15s, background .15s; }
+  .kpass-term .t-pick { font-size: 11px; color: #7f8ea6; margin-top: 3px; }
+  .kpass-term.on { border-color: #ffd75e; background: #2a3143; }
+  .kpass-term.on .t-pick { color: #ffd75e; font-weight: 700; }
+  .kpass-term.on::after { content: "✓"; position: absolute; top: 6px; left: 8px; font-size: 13px;
+    color: #12151d; background: #ffd75e; width: 18px; height: 18px; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center; font-weight: 700; }
+  .kpass-doc { cursor: pointer; }
+  .kpass-doc .tick { position: relative; }
+  .kpass-doc.got .tick::after { content: "✓"; position: absolute; inset: 0; display: flex;
+    align-items: center; justify-content: center; color: #fff; font-size: 12px; font-weight: 700; }
+  .kpass-doc .dname { display: block; font-size: 13.5px; }
+  .kpass-doc .dstate { display: block; font-size: 11px; color: #7f8ea6; margin-top: 1px; }
+  .kpass-doc.got .dstate { color: #6fd07a; }
+  #kPassBack { flex: 1; background: #222a38; color: #cfd8e6; border: 1px solid #3a465c;
+    border-radius: 9px; padding: 13px; font-size: 14px; }
+  #kPassNext { flex: 2; background: #d8352a; color: #fff; border: 0; border-radius: 9px; padding: 13px;
+    font-size: 14.5px; font-weight: 700; }
+  #kPassNext[disabled] { background: #2a2f3d; color: #8794a8; font-weight: 500; }
+  #kPassNext, #kPassBack { padding: 12px 10px; }
+  #kPassNext.ready { background: #2f8f5b; }
+  .kpass-term .t-term { font-size: 13px; color: #cfd8e6; }
   .kpass-term .t-price { font-size: 15px; font-weight: 700; color: #fff; direction: rtl; unicode-bidi: isolate; }
   .kpass-term .t-term { font-size: 11.5px; color: #9fb0c8; direction: rtl; unicode-bidi: isolate; }
   .kpass-term.on .t-term { color: #e6eefc; }
   .kpass-head small, .kpass-label small { font-size: 9.5px; letter-spacing: 1px; text-transform: uppercase; }
   .kpass-total { direction: rtl; }
   .kpass-total b { color: #ffd75e; font-size: 16px; }
-  .kpass-total small { direction: ltr; unicode-bidi: isolate; }
+  .kpass-total .totline { display: block; font-size: 11.5px; color: #8d9cb2; margin-top: 3px; font-weight: 400; }
   #kPassIssue, #kPassCancel, #sumRestart, #actionBtn { display: flex; flex-direction: column;
     align-items: center; justify-content: center; gap: 1px; line-height: 1.2; }
   #kPassIssue small, #kPassCancel small, #sumRestart small, #actionBtn small { font-size: 9.5px; opacity: .7; }
@@ -157,10 +188,27 @@
   #stats .cur { opacity: .78; font-size: 11px; }
   #stats .dot { opacity: .4; }
   @media (max-height: 470px) {
-    .kpass { padding: 12px 16px !important; }
-    .kpass-head { font-size: 14px; margin-bottom: 6px; }
-    .kpass-terms { margin-bottom: 8px; }
-    .kpass-term { padding: 9px 4px; font-size: 12.5px; }
+    .kpass { padding: 10px 14px !important; }
+    .kpass-head { font-size: 14px; margin-bottom: 4px; }
+    .kpass-top { margin-bottom: 6px; }
+    .kpass-steps { font-size: 11px; }
+    .kpass-bar { margin-bottom: 8px; }
+    .kpass-ask { font-size: 13px; margin-bottom: 6px; }
+    .kpass-terms { margin-bottom: 6px; }
+    .kpass-term { padding: 8px 4px; font-size: 12px; }
+    .kpass-term .t-price { font-size: 13.5px; }
+    .kpass-term .t-term { font-size: 11.5px; }
+    .kpass-term .t-pick { font-size: 10px; margin-top: 1px; }
+    .kpass-doc { padding: 4px 9px; margin-bottom: 3px; }
+    .kpass-step { overflow: hidden; }
+    .kpass-total .totline { display: none; }
+    .kpass-total { margin-top: 2px; }
+    .kpass-doc .dname { font-size: 12.5px; }
+    .kpass-doc .dstate { font-size: 10px; }
+    .kpass-total { font-size: 12.5px; margin-top: 4px; }
+    .kpass-total .totline { font-size: 10.5px; }
+    .kpass-actions { margin-top: 6px; }
+    #kPassNext, #kPassBack { padding: 10px; font-size: 13px; }
     .kpass-label { font-size: 10px; margin-bottom: 4px; }
     .kpass-doc { padding: 6px 10px; margin-bottom: 4px; font-size: 12.5px; }
     .kpass-doc small { font-size: 10px; }
@@ -196,42 +244,55 @@
 <div id="hud">
   <div class="pill" id="stats"><span class="seg"><span class="lbl">الإيراد</span><b id="sCash">0</b><span class="cur">ج.م</span></span><span class="dot">·</span><span class="seg"><span class="lbl">خدمة</span><b id="sServed">0</b></span><span class="dot">·</span><span class="seg"><span class="lbl">شكاوى</span><b id="sComplaints">0</b></span></div>
   <div class="pill" id="queue"><span class="seg"><span class="lbl">الطابور</span><b id="sQueue">0</b></span></div>
-  <div id="subtitle"><div class="ar"></div><div class="en"></div></div>
+  <div id="subtitle"><div class="ar"></div></div>
   <div id="patience"><div id="patienceFill"></div></div>
-  <button id="actionBtn">Use the monitor</button>
+  <button id="actionBtn">افتح الشاشة</button>
   <div id="toast"></div>
 </div>
 
 <div id="kiosk">
   <div class="k-head">
     <span class="k-logo">M</span>
-    <span class="k-title">شباك التذاكر<small>Ticket kiosk</small></span>
+    <span class="k-title">شباك التذاكر</span>
     <span class="k-fare" id="kFare">مترو القاهرة</span>
   </div>
   <div class="k-body">
     <div class="k-mapwrap"><canvas id="kMap"></canvas></div>
     <div class="k-side">
       <div class="k-types">
-        <div class="k-type on" data-type="single"><span class="ic"><i class="ticket"></i></span>تذكرة<small>Single</small></div>
-        <div class="k-type off" data-type="card"><span class="ic"><i class="card"></i></span>كارت<small>Card</small></div>
-        <div class="k-type off" data-type="pass"><span class="ic"><i class="pass"></i></span>اشتراك<small>Pass</small></div>
+        <div class="k-type on" data-type="single"><span class="ic"><i class="ticket"></i></span>تذكرة</div>
+        <div class="k-type off" data-type="card"><span class="ic"><i class="card"></i></span>كارت</div>
+        <div class="k-type off" data-type="pass"><span class="ic"><i class="pass"></i></span>اشتراك</div>
       </div>
       <div class="k-tabs" id="kTabs"></div>
       <div class="k-list" id="kList"></div>
     </div>
   </div>
   <div id="kPass" class="kpass">
-    <div class="kpass-head">الاشتراك<small>Subscription</small></div>
-    <div class="kpass-terms">
-      <button class="kpass-term" data-term="quarterly"><span class="t-price">1,045 ج.م</span><span class="t-term">3 شهور</span></button>
-      <button class="kpass-term" data-term="yearly"><span class="t-price">5,100 ج.م</span><span class="t-term">سنة</span></button>
+    <div class="kpass-top">
+      <div class="kpass-head">اشتراك</div>
+      <div class="kpass-steps"><b id="kPassStepNum">خطوة 1 من 2</b><span id="kPassStepName">اختار المدة</span></div>
     </div>
-    <div class="kpass-label">الأوراق المطلوبة<small>Documents required</small></div>
-    <div id="kPassDocs"></div>
-    <div class="kpass-total" id="kPassTotal">—</div>
+    <div class="kpass-bar"><i id="kPassBar"></i></div>
+
+    <div class="kpass-step" id="kPassStep1">
+      <div class="kpass-ask">الاشتراك لمدة قد إيه؟</div>
+      <div class="kpass-terms">
+        <button class="kpass-term" data-term="quarterly"><span class="t-price"><bdi>1,045</bdi> ج.م</span><span class="t-term">3 شهور</span><span class="t-pick">دوس هنا</span></button>
+        <button class="kpass-term" data-term="yearly"><span class="t-price"><bdi>5,100</bdi> ج.م</span><span class="t-term">سنة</span><span class="t-pick">دوس هنا</span></button>
+      </div>
+      <div class="kpass-note">ده سعر الاشتراك لوحده. فوقه 80 ج.م للكارت و5 ج.م للاستمارة.</div>
+    </div>
+
+    <div class="kpass-step" id="kPassStep2">
+      <div class="kpass-ask">بص على أوراقه وعلّم على اللي معاه</div>
+      <div id="kPassDocs"></div>
+      <div class="kpass-total" id="kPassTotal">—</div>
+    </div>
+
     <div class="kpass-actions">
-      <button id="kPassIssue" disabled>إصدار الاشتراك<small>Issue pass</small></button>
-      <button id="kPassCancel">رجوع<small>Back</small></button>
+      <button id="kPassBack">رجوع</button>
+      <button id="kPassNext">اختار المدة الأول</button>
     </div>
   </div>
   <div class="k-foot">
@@ -244,19 +305,19 @@
 
 <div id="summary">
   <div class="sum-card">
-    <div class="sum-title">نهاية الوردية<span>End of shift</span></div>
+    <div class="sum-title">خلصت الوردية</div>
     <div class="sum-stars" id="sumStars"></div>
     <div class="sum-rows">
-      <div><span>مسافرين مخدومين<small>Passengers served</small></span><b id="sumServed">0</b></div>
-      <div><span>شكاوى<small>Complaints</small></span><b id="sumComplaints">0</b></div>
-      <div><span>الإيراد<small>Cash taken</small></span><b id="sumCash">0 ج.م</b></div>
-      <div><span>الدقة<small>Accuracy</small></span><b id="sumAcc">0%</b></div>
+      <div><span>مسافرين خدمتهم</span><b id="sumServed">0</b></div>
+      <div><span>شكاوى</span><b id="sumComplaints">0</b></div>
+      <div><span>الإيراد</span><b id="sumCash">0 ج.م</b></div>
+      <div><span>الدقة</span><b id="sumAcc">0%</b></div>
     </div>
     <div class="sum-note" id="sumNote"></div>
-    <button id="sumRestart">ابدأ وردية جديدة<small>Start a new shift</small></button>
+    <button id="sumRestart">ابدأ وردية جديدة</button>
   </div>
 </div>
-<div id="boot">starting the window…</div>
+<div id="boot">الشباك بيفتح…</div>
 <div id="err"></div>
 
 <script src="vendor/three.min.js"></script>

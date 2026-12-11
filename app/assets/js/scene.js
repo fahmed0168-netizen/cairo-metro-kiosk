@@ -182,7 +182,7 @@ window.SCENE = (function () {
     pg.strokeStyle = "#2f6fb0"; pg.lineWidth = 3; pg.beginPath(); pg.moveTo(40, 10); pg.lineTo(40, 86); pg.stroke();
     pg.strokeStyle = "#a8324a"; pg.beginPath(); pg.moveTo(14, 18); pg.lineTo(60, 18); pg.lineTo(60, 60); pg.stroke();
     pg.strokeStyle = "#3f8f4a"; pg.beginPath(); pg.moveTo(14, 78); pg.lineTo(96, 78); pg.stroke();
-    pg.fillStyle = "#333"; pg.font = "bold 10px sans-serif"; pg.fillText("CAIRO METRO", 12, 92);
+    pg.fillStyle = "#333"; pg.font = "bold 10px sans-serif"; pg.fillText("مترو القاهرة", 12, 92);
     var posterTex = new THREE.CanvasTexture(posterCanvas);
     var poster = new THREE.Mesh(new THREE.PlaneGeometry(1.5, 1.1), new THREE.MeshLambertMaterial({ map: posterTex }));
     poster.position.set(0, 2.0, -9.38);

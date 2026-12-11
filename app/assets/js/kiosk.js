@@ -108,13 +108,13 @@ window.KIOSK = (function () {
     g.fillStyle = "#111722"; g.fillRect(0, 0, W, H);
     g.fillStyle = "#1d2637"; g.fillRect(0, 0, W, 22);
     g.fillStyle = "#d8352a"; g.beginPath(); g.arc(13, 11, 7, 0, Math.PI * 2); g.fill();
-    g.fillStyle = "#fff"; g.font = "bold 8px sans-serif"; g.fillText("M", 10, 14);
+    g.fillStyle = "#fff"; g.font = "bold 8px sans-serif"; g.fillText("م", 10, 14);
     g.font = "bold 10px sans-serif"; g.fillStyle = "#e8eef7";
-    g.fillText("Metro Ticket Kiosk Interface", 26, 14);
+    g.fillText("شباك تذاكر المترو", 26, 14);
     var f = fareInfo();
     g.fillStyle = "#7a1a14"; g.fillRect(W - 74, 4, 68, 14);
     g.fillStyle = "#ffd75e"; g.font = "bold 9px sans-serif";
-    g.fillText(f ? (f.price + " EGP") : "— EGP", W - 68, 14);
+    g.fillText(f ? (f.price + " ج.م") : "— ج.م", W - 68, 14);
 
     // map area
     g.fillStyle = "#f7f5ee"; g.fillRect(8, 28, 130, 96);
@@ -136,31 +136,38 @@ window.KIOSK = (function () {
     // right panel
     g.fillStyle = "#1b2130"; g.fillRect(144, 28, W - 152, 96);
     g.fillStyle = "#9fb0c0"; g.font = "8px sans-serif";
-    g.fillText("TICKET TYPE", 150, 40);
+    g.fillText("نوع التذكرة", 150, 40);
     g.fillStyle = "#2a3143"; g.fillRect(150, 44, 30, 26); g.fillRect(184, 44, 30, 26); g.fillRect(218, 44, 30, 26);
-    g.fillStyle = "#dfe6f2"; g.font = "bold 12px sans-serif";
-    g.fillText("🎫", 158, 62); g.fillText("💳", 192, 62); g.fillText("📄", 226, 62);
+    // drawn icons (emoji glyphs show as empty boxes at this size)
+    g.strokeStyle = "#dfe6f2"; g.fillStyle = "#dfe6f2"; g.lineWidth = 1.4;
+    g.strokeRect(157, 50, 16, 11);
+    g.beginPath(); g.moveTo(165, 50); g.lineTo(165, 61); g.stroke();
+    g.fillRect(191, 50, 16, 11);
+    g.fillStyle = "#2a3143"; g.fillRect(191, 53, 16, 2.4);
+    g.fillStyle = "#dfe6f2"; g.fillRect(226, 50, 13, 11);
+    g.fillStyle = "#2a3143";
+    g.fillRect(228, 52.5, 9, 1.1); g.fillRect(228, 55.2, 9, 1.1); g.fillRect(228, 57.9, 6, 1.1);
     g.fillStyle = "#cfd8e6"; g.font = "8px sans-serif";
     g.fillText("تذكرة", 148, 80); g.fillText("كارت", 186, 80); g.fillText("اشتراك", 220, 80);
-    g.fillStyle = "#7f8ea6"; g.fillText("SELECT STATION", 150, 96);
+    g.fillStyle = "#7f8ea6"; g.fillText("اختار المحطة", 150, 96);
     g.fillStyle = "#dfe6f2"; g.font = "9px sans-serif";
-    g.fillText(dest ? M.stations[dest].en.slice(0, 22) : "— tap to choose —", 150, 110);
+    g.fillText(dest ? M.stations[dest].ar.slice(0, 22) : "— دوس تختار —", 150, 110);
 
     // footer
     g.fillStyle = "#151b27"; g.fillRect(0, H - 26, W, 26);
     g.fillStyle = "#7f8ea6"; g.font = "7px sans-serif";
     g.fillText("من", 8, H - 15); g.fillText("إلى", 92, H - 15);
     g.fillStyle = "#dfe6f2"; g.font = "bold 9px sans-serif";
-    g.fillText(M.stations[M.windowStation].en.slice(0, 15), 8, H - 5);
-    g.fillText(dest ? M.stations[dest].en.slice(0, 16) : "—", 92, H - 5);
+    g.fillText(M.stations[M.windowStation].ar.slice(0, 15), 8, H - 5);
+    g.fillText(dest ? M.stations[dest].ar.slice(0, 16) : "—", 92, H - 5);
     g.fillStyle = dest ? "#d8352a" : "#4a3030"; g.fillRect(W - 54, H - 21, 46, 16);
     g.fillStyle = "#fff"; g.font = "bold 9px sans-serif"; g.fillText("طباعة", W - 46, H - 9);
   }
 
   function refresh() {
     var f = fareInfo();
-    el.origin.textContent = M.stations[M.windowStation].ar + " · " + M.stations[M.windowStation].en;
-    el.dest.textContent = dest ? (M.stations[dest].ar + " · " + M.stations[dest].en) : "—";
+    el.origin.textContent = M.stations[M.windowStation].ar;
+    el.dest.textContent = dest ? M.stations[dest].ar : "—";
     if (f) {
       el.fare.innerHTML = '<bdi>' + f.stations + '</bdi> محطة · <bdi>' + f.price + '</bdi> ج.م';
       el.fare.style.background = f.tier.css;
@@ -190,8 +197,8 @@ window.KIOSK = (function () {
       var inter = (N.stationLines[id] || []).length > 1;
       html += '<div class="k-row' + (id === dest ? " sel" : "") + '" data-id="' + id + '">' +
         '<span class="dot" style="background:' + line.color + '"></span>' +
-        '<span><span class="ar">' + st.ar + '</span><br><span class="en">' + st.en +
-        (inter ? " · interchange" : "") + '</span></span></div>';
+        '<span><span class="ar">' + st.ar + '</span>' +
+        (inter ? '<br><span class="en">تحويل</span>' : '') + '</span></div>';
     }
     el.list.innerHTML = html;
     el.list.scrollTop = 0;
@@ -222,17 +229,24 @@ window.KIOSK = (function () {
     el.pass = document.getElementById("kPass");
     el.passDocs = document.getElementById("kPassDocs");
     el.passTotal = document.getElementById("kPassTotal");
-    el.passIssue = document.getElementById("kPassIssue");
+    el.passIssue = document.getElementById("kPassNext");
     var pterms = el.pass.querySelectorAll(".kpass-term");
     for (var pt = 0; pt < pterms.length; pt++) {
       pterms[pt].addEventListener("click", function () {
         passTerm = this.getAttribute("data-term"); renderPass();
       });
     }
-    document.getElementById("kPassCancel").addEventListener("click", hidePass);
+    document.getElementById("kPassBack").addEventListener("click", function () {
+      if (passStep === 2) { passStep = 1; renderPass(); return; }
+      hidePass();
+    });
     el.passIssue.addEventListener("click", function () {
+      if (passStep === 1) {
+        if (!passTerm) return;
+        passStep = 2; renderPass(); return;
+      }
       var tot = passTotal();
-      if (!tot) return;
+      if (!tot || missingDocs().length) return;
       hidePass();
       close();
       if (onPrint) onPrint({ type: "pass", term: passTerm, fare: { price: tot }, dest: null });
@@ -274,7 +288,7 @@ window.KIOSK = (function () {
     refresh();
   }
 
-  var passTerm = null, passDocs = {};
+  var passTerm = null, passDocs = {}, passStep = 1;
 
   function money(n) { return n.toLocaleString("en-US"); }
 
@@ -284,20 +298,33 @@ window.KIOSK = (function () {
     return sub[passTerm].price + sub.cardFee + sub.formFee;
   }
 
+  function missingDocs() {
+    var sub = M.subscriptions, out = [];
+    for (var i = 0; i < sub.documents.length; i++) {
+      if (!passDocs[sub.documents[i].id]) out.push(sub.documents[i].ar);
+    }
+    return out;
+  }
+
   function renderPass() {
     var sub = M.subscriptions;
     var terms = el.pass.querySelectorAll(".kpass-term");
     for (var i = 0; i < terms.length; i++) {
       var t = terms[i].getAttribute("data-term");
-      terms[i].className = "kpass-term" + (t === passTerm ? " on" : "");
+      var on = (t === passTerm);
+      terms[i].className = "kpass-term" + (on ? " on" : "");
       terms[i].innerHTML = '<span class="t-price"><bdi>' + money(sub[t].price) + '</bdi> ج.م</span>' +
-        '<span class="t-term">' + sub[t].labelAr + '</span>';
+        '<span class="t-term">' + sub[t].labelAr + '</span>' +
+        '<span class="t-pick">' + (on ? "مختار" : "دوس هنا") + '</span>';
     }
+
     var html = "";
     for (var d = 0; d < sub.documents.length; d++) {
       var doc = sub.documents[d];
-      html += '<div class="kpass-doc' + (passDocs[doc.id] ? " got" : "") + '" data-doc="' + doc.id + '">' +
-        '<span class="tick"></span><span>' + doc.ar + '<small>' + doc.en + '</small></span></div>';
+      var got = !!passDocs[doc.id];
+      html += '<div class="kpass-doc' + (got ? " got" : "") + '" data-doc="' + doc.id + '">' +
+        '<span class="tick"></span><span><span class="dname">' + doc.ar + '</span>' +
+        '<span class="dstate">' + (got ? "معاه" : "علّم لو معاه") + '</span></span></div>';
     }
     el.passDocs.innerHTML = html;
     var rows = el.passDocs.querySelectorAll(".kpass-doc");
@@ -308,19 +335,41 @@ window.KIOSK = (function () {
         renderPass();
       });
     }
-    var all = true;
-    for (var k = 0; k < sub.documents.length; k++) if (!passDocs[sub.documents[k].id]) all = false;
-    var tot = passTotal();
-    el.passTotal.innerHTML = tot
-      ? ('الإجمالي <b><bdi>' + money(tot) + '</bdi> ج.م</b>' +
-         '<small>اشتراك <bdi>' + money(sub[passTerm].price) + '</bdi> + كارت <bdi>' + sub.cardFee +
-         '</bdi> + استمارة <bdi>' + sub.formFee + '</bdi></small>')
-      : ('اختر ٣ شهور أو سنة<small>Choose 3 months or 1 year</small>');
-    el.passIssue.disabled = !(all && tot);
+
+    var step1 = document.getElementById("kPassStep1");
+    var step2 = document.getElementById("kPassStep2");
+    step1.className = "kpass-step" + (passStep === 1 ? " on" : "");
+    step2.className = "kpass-step" + (passStep === 2 ? " on" : "");
+    document.getElementById("kPassStepNum").textContent = "خطوة " + passStep + " من 2";
+    document.getElementById("kPassStepName").textContent = passStep === 1 ? "اختار المدة" : "الأوراق وبعدين الطباعة";
+    document.getElementById("kPassBar").style.width = (passStep === 1 ? 50 : 100) + "%";
+    document.getElementById("kPassBack").textContent = passStep === 1 ? "إلغاء" : "رجوع للمدة";
+
+    var next = el.passIssue;
+    next.className = "";
+    if (passStep === 1) {
+      if (passTerm) { next.textContent = "التالي: الأوراق"; next.disabled = false; }
+      else { next.textContent = "اختار المدة الأول"; next.disabled = true; }
+    } else {
+      var tot = passTotal(), miss = missingDocs();
+      el.passTotal.innerHTML = 'الإجمالي <b><bdi>' + money(tot) + '</bdi> ج.م</b>' +
+        '<span class="totline">اشتراك <bdi>' + money(sub[passTerm].price) + '</bdi> + كارت <bdi>' +
+        sub.cardFee + '</bdi> + استمارة <bdi>' + sub.formFee + '</bdi></span>';
+      if (miss.length === 0) {
+        next.textContent = "اطبع الاشتراك · " + money(tot) + " ج.م";
+        next.disabled = false;
+        next.className = "ready";
+      } else {
+        next.textContent = miss.length > 1
+          ? ("لسه فاضل " + miss.length + " أوراق — " + miss[0])
+          : ("لسه فاضل: " + miss[0]);
+        next.disabled = true;
+      }
+    }
   }
 
   function showPass() {
-    passTerm = null; passDocs = {};
+    passTerm = null; passDocs = {}; passStep = 1;
     el.pass.className = "kpass open";
     renderPass();
   }

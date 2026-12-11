@@ -74,12 +74,11 @@
 
   function front() { return passengers[0] || null; }
 
-  function setSubtitle(ar, en) {
+  function setSubtitle(ar) {
     var s = $("subtitle");
     if (!ar) { s.style.display = "none"; return; }
     s.style.display = "block";
     s.querySelector(".ar").textContent = ar;
-    s.querySelector(".en").textContent = en || "";
   }
 
   function updateHud() {
@@ -94,8 +93,8 @@
     var b = $("actionBtn");
     if (mode === "none") { b.style.display = "none"; return; }
     b.style.display = "block";
-    if (mode === "kiosk") b.innerHTML = 'استخدم الشاشة<small>Use the monitor</small>';
-    else if (mode === "hand") b.innerHTML = 'سلّم التذكرة<small>Hand the ticket over</small>';
+    if (mode === "kiosk") b.textContent = "افتح الشاشة";
+    else if (mode === "hand") b.textContent = "سلّم التذكرة";
   }
 
   function startRequest(p) {
@@ -103,11 +102,9 @@
     var seniorLine = p.senior ? " (معاش)" : "";
     if (p.kind === "pass") {
       var termAr = M.subscriptions[p.term].labelAr;
-      setSubtitle("لو سمحت، عايز اشتراك " + termAr + " ومعايا الأوراق",
-        M.subscriptions[p.term].label + " subscription, please. I have the papers.");
+      setSubtitle("لو سمحت، عايز اشتراك " + termAr + " ومعايا الأوراق");
     } else {
-      setSubtitle("لو سمحت، عايز تذكرة لـ " + st.ar + seniorLine,
-        "One ticket to " + st.en + (p.senior ? "  ·  senior fare" : ""));
+      setSubtitle("لو سمحت، عايز تذكرة لـ " + st.ar + seniorLine);
     }
     p.state = "waiting";
     p.patience = 0;
@@ -154,15 +151,14 @@
       cash += printed.fare.price;
       served++;
       snd("sale");
-      setSubtitle("شكراً", "Thank you");
-      toast("+" + printed.fare.price + " EGP");
+      setSubtitle("شكراً");
+      toast("+" + printed.fare.price + " ج.م");
     } else {
       complaints++;
       snd("complain");
-      setSubtitle("ده مش اللي طلبته!",
-        printed.type === "pass"
-          ? "That is not the pass I asked for."
-          : "That is not where I asked for. You printed " + M.stations[printed.dest].en);
+      setSubtitle(printed.type === "pass"
+        ? "ده مش الاشتراك اللي طلبته!"
+        : "ده مش المكان اللي طلبته! طبعت تذكرة لـ " + M.stations[printed.dest].ar);
       toast("شكوى: التذكرة غلط");
     }
     printed = null;
@@ -228,7 +224,7 @@
         var frac = 1 - p.patience / p.maxPatience;
         if (frac <= 0) {
           complaints++;
-          setSubtitle("أنا مستعجل، سيبك", "Forget it, I am not waiting");
+          setSubtitle("أنا مستعجل، سيبك");
           toast("المسافر مشي من الطابور");
           p.state = "leaving";
           setAction("none");
@@ -346,14 +342,14 @@
     $("sumStars").innerHTML = s;
     $("sumServed").textContent = served;
     $("sumComplaints").textContent = complaints;
-    $("sumCash").textContent = cash + " EGP";
+    $("sumCash").textContent = cash + " ج.م";
     $("sumAcc").textContent = acc + "%";
     var notes = {
-      5: "A clean window. Nobody complained and the cash matches.",
-      4: "Good shift. One or two passengers left unhappy.",
-      3: "Mixed. Too many wrong tickets or walk-offs.",
-      2: "Rough. The queue lost patience more than once.",
-      1: "The window got away from you. Try again."
+      5: "شغل نظيف. مفيش شكاوى والفلوس مظبوطة.",
+      4: "وردية حلوة. واحد أو اتنين مشيوا زعلانين.",
+      3: "نص نص. تذاكر غلط كتير أو ناس مشيت.",
+      2: "كانت صعبة. الطابور قفش أكتر من مرة.",
+      1: "الشباك زحم عليك. جرّب تاني."
     };
     $("sumNote").textContent = notes[stars];
     snd("chime");
@@ -424,6 +420,21 @@
     window.CHARS.load(function () {
       if (location.hash === "#kiosk") { setTimeout(function () { window.KIOSK.open(); }, 600); }
       if (location.hash === "#pass") { setTimeout(function () { window.KIOSK.open(); window.KIOSK.showPass(); }, 600); }
+      if (location.hash === "#pass2") { setTimeout(function () {
+        window.KIOSK.open(); window.KIOSK.showPass();
+        var t = document.querySelector('.kpass-term[data-term="quarterly"]'); if (t) t.click();
+        document.getElementById("kPassNext").click();
+      }, 600); }
+      if (location.hash === "#pass1b") { setTimeout(function () {
+        window.KIOSK.open(); window.KIOSK.showPass();
+        var t = document.querySelector('.kpass-term[data-term="yearly"]'); if (t) t.click();
+      }, 600); }
+      if (location.hash === "#pass3") { setTimeout(function () {
+        window.KIOSK.open(); window.KIOSK.showPass();
+        var t = document.querySelector('.kpass-term[data-term="yearly"]'); if (t) t.click();
+        document.getElementById("kPassNext").click();
+        var d = document.querySelectorAll(".kpass-doc"); for (var i = 0; i < d.length; i++) d[i].click();
+      }, 600); }
       if (location.hash === "#autoPass") {
         setTimeout(function () {
           var p = front();
@@ -433,10 +444,13 @@
         setTimeout(function () {
           var terms = document.querySelectorAll(".kpass-term");
           for (var i = 0; i < terms.length; i++) if (terms[i].getAttribute("data-term") === "quarterly") terms[i].click();
+          document.getElementById("kPassNext").click();
+        }, 1300);
+        setTimeout(function () {
           var docs = document.querySelectorAll(".kpass-doc");
           for (var d = 0; d < docs.length; d++) docs[d].click();
-        }, 1300);
-        setTimeout(function () { document.getElementById("kPassIssue").click(); }, 1800);
+          document.getElementById("kPassNext").click();
+        }, 1800);
         setTimeout(function () { if (actionMode === "hand") handOver(); }, 3200);
         setTimeout(function () {
           var e = $("err"); e.style.display = "block";
@@ -471,7 +485,7 @@
       requestAnimationFrame(frame);
     }, function (e) {
       showErr("Character load failed: " + e);
-      $("boot").textContent = "Could not load the characters.";
+      $("boot").textContent = "مش قادر يحمّل الشخصيات.";
     });
   }
 
