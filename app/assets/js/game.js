@@ -4,13 +4,22 @@
   var S, R;
   var passengers = [];
   var cash = 0, served = 0, complaints = 0;
-  var shiftLen = 8, shiftOver = false, summaryTimer = null;
+  var shiftLen = 9999, shiftOver = false, summaryTimer = null;
+  var outAt = {};   // colour -> clock time its stack ran dry
   var printed = null;      // { dest, fare, senior }
   var ticketT = 0;
   var last = 0;
   var hud = {};
   var toastTimer = 0;
   var actionMode = "none";
+  // the day: window opens 5:15, shuts 23:15, one real second is 1.5 game minutes
+  var PHASE = "pre";
+  var MIN_PER_SEC = 1.5;
+  var OPEN_MIN = 5 * 60 + 15;
+  var CLOSE_MIN = 23 * 60 + 15;
+  var clockMin = 5 * 60;
+  var colorAr = { yellow: "أصفر", green: "أخضر", mauve: "موف", red: "أحمر" };
+  var changeFault = 0;   // how far off the change was on the last hand-over
   var paused = false;
 
   function $(id) { return document.getElementById(id); }
@@ -39,8 +48,28 @@
     return id;
   }
 
+  // Characters are expensive to build (a skinned clone plus a new material), so a
+  // passenger who leaves goes back into the pool instead of being thrown away.
+  // A long day would otherwise clone a new model every few seconds.
+  var charPool = [];
+
+  function acquireChar(variant) {
+    var ch = charPool.pop();
+    if (!ch) ch = window.CHARS.make(variant);
+    ch.root.visible = true;
+    ch.walkW = 0; ch.talkW = 0; ch.reachW = 0;
+    ch.root.position.set(0, 0, -6.2);
+    ch.root.rotation.set(0, 0, 0);
+    return ch;
+  }
+
+  function releaseChar(ch) {
+    S.scene.remove(ch.root);
+    if (charPool.length < 8) charPool.push(ch);
+  }
+
   function makePassenger(variant, z) {
-    var ch = window.CHARS.make(variant);
+    var ch = acquireChar(variant);
     ch.root.position.set((Math.random() - 0.5) * 0.3, 0, z);
     ch.root.rotation.y = 0;
     ch.senior = Math.random() < 0.22;
@@ -81,11 +110,24 @@
     s.querySelector(".ar").textContent = ar;
   }
 
+  function renderChips() {
+    var el = $("stockChips");
+    if (!el || !window.STOCK) return;
+    var rows = window.STOCK.list(), html = "";
+    for (var i = 0; i < rows.length; i++) {
+      var r = rows[i];
+      html += '<span class="chip' + (r.count ? '' : ' out') + '"><i style="background:' + r.css + '"></i>'
+        + (r.count ? r.count : "خلص") + '</span>';
+    }
+    el.innerHTML = html;
+  }
+
   function updateHud() {
     hud.cash.textContent = cash;
     hud.served.textContent = served;
     hud.complaints.textContent = complaints;
     hud.queue.textContent = Math.max(0, passengers.length - 1);
+    renderChips();
   }
 
   function setAction(mode) {
@@ -117,8 +159,20 @@
   }
 
   function onPrintOrder(order) {
-    snd("print");
     if (!front() || front().state !== "waiting") { toast("مفيش حد على الشباك"); return; }
+    var cname = order.fare.tier ? order.fare.tier.name : order.fare.name;
+    if (order.type !== "pass") {
+      if (!cname || !window.STOCK.countOf(cname)) {
+        snd("complain");
+        toast("خلص " + (colorAr[cname] || "الورق") + ". اطبع تذاكر الأول");
+        window.STOCK.lampOut();
+        return;
+      }
+      window.STOCK.take(cname, 1);
+      if (!window.STOCK.countOf(cname) && !outAt[cname]) outAt[cname] = fmtClock(clockMin);
+      updateHud();
+    }
+    snd("print");
     printed = { type: order.type || "single", dest: order.dest, fare: order.fare, term: order.term };
     ticketT = 0;
     R.ticket.visible = true;
@@ -126,14 +180,32 @@
     window.KIOSK.close();
     setAction("none");
     setTimeout(function () { setAction("hand"); }, 700);
+    var sale = window.CASH.newSale(order.fare.price, window.__forceChange);
+    if (sale.owed > 0) {
+      showChange(sale.owed);
+      setTimeout(function () { toast("المسافر معاه " + sale.note + " ج.م. الباقي " + sale.owed); }, 900);
+    }
     toast(order.type === "pass"
       ? ("اتعمل اشتراك " + M.subscriptions[order.term].labelAr + " · " + order.fare.price + " ج.م")
       : ("اتطبع تذكرة لـ " + M.stations[order.dest].ar + " · " + order.fare.price + " ج.م"));
   }
 
+  function showChange(v) {
+    var pill = $("changePill");
+    if (!pill) return;
+    if (v > 0) { pill.style.display = "block"; $("sChange").textContent = v; }
+    else { pill.style.display = "none"; }
+  }
+
   function handOver() {
     var p = front();
     if (!p || !printed) return;
+    if (window.CASH.active) {
+      var r = window.CASH.handBack();
+      changeFault = r.diff;
+      showChange(0);
+      updateHud();
+    }
     p.state = "taking";
     p.reachEnd = Date.now() + 900;
     setAction("none");
@@ -147,6 +219,9 @@
     var ok = printed.type === "pass"
       ? (p.kind === "pass" && p.term === printed.term)
       : (p.kind === "single" && printed.dest === p.wants);
+    var cashBad = 0;
+    if (ok && changeFault !== 0) { ok = false; cashBad = changeFault; }
+    changeFault = 0;
     if (ok) {
       cash += printed.fare.price;
       served++;
@@ -156,10 +231,17 @@
     } else {
       complaints++;
       snd("complain");
-      setSubtitle(printed.type === "pass"
-        ? "ده مش الاشتراك اللي طلبته!"
-        : "ده مش المكان اللي طلبته! طبعت تذكرة لـ " + M.stations[printed.dest].ar);
-      toast("شكوى: التذكرة غلط");
+      if (cashBad) {
+        setSubtitle(cashBad < 0
+          ? ("الباقي ناقص " + (-cashBad) + " ج.م!")
+          : ("إنت أديتني " + cashBad + " ج.م زيادة!"));
+        toast(cashBad < 0 ? ("شكوى: الباقي ناقص " + (-cashBad) + " ج.م") : ("شكوى: الباقي غلط"));
+      } else {
+        setSubtitle(printed.type === "pass"
+          ? "ده مش الاشتراك اللي طلبته!"
+          : "ده مش المكان اللي طلبته! طبعت تذكرة لـ " + M.stations[printed.dest].ar);
+        toast("شكوى: التذكرة غلط");
+      }
     }
     printed = null;
     p.state = "leaving";
@@ -170,6 +252,7 @@
   }
 
   function updatePassengers(dt) {
+    if (PHASE === "pre") return;
     for (var i = 0; i < passengers.length; i++) {
       var p = passengers[i];
       var slot = queueSlots()[i] || -4.5;
@@ -179,7 +262,7 @@
         p.root.position.z -= 1.25 * dt;
         moving = true;
         if (p.root.position.z < -6.4) {
-          S.scene.remove(p.root);
+          releaseChar(p);
           passengers.splice(i, 1);
           i--;
           continue;
@@ -282,10 +365,13 @@
     }
 
     var tJs = window.__perf ? performance.now() : 0;
+    updateClock(dt);
     updatePassengers(dt);
     window.CROWD.update(dt);
     animateTicket(dt);
     animateArms(dt);
+    window.STOCK.tickLamp();
+    if (window.__drive) window.__drive();
     if (window.__perf) {
       window.__perf.js += performance.now() - tJs;
       window.__perf.frames++;
@@ -359,6 +445,31 @@
     $("sumComplaints").textContent = complaints;
     $("sumCash").textContent = cash + " ج.م";
     $("sumAcc").textContent = acc + "%";
+    var expected = window.CASH.floatTotal + window.CASH.moneyIn;
+    var actual = window.CASH.drawerTotal;
+    var diff = expected - actual;
+    $("tDrawer").textContent = actual + " ج.م";
+    $("tExpect").textContent = expected + " ج.م";
+    var short = $("tShort"), lost = $("tLost");
+    short.className = "t-warn";
+    if (diff > 0) short.textContent = "ناقص " + diff + " ج.م من الدرج";
+    else if (diff < 0) short.textContent = "زيادة " + (-diff) + " ج.م في الدرج";
+    else { short.className = "t-warn ok"; short.textContent = "الدرج مظبوط زي ما هو"; }
+    short.style.display = "block";
+    if (window.CASH.lost > 0) {
+      lost.textContent = "سايب " + window.CASH.lost + " ج.م على الشباك ومش في الدرج";
+      lost.style.display = "block";
+    } else lost.style.display = "none";
+
+    var rows = window.STOCK.stats(), html = "";
+    for (var ri = 0; ri < rows.length; ri++) {
+      var r = rows[ri];
+      html += '<div class="t-row"><span><i class="sw" style="background:' + r.css + '"></i>' + colorAr[r.name] +
+        '</span><b>اتباع ' + r.sold + ' · فاضل ' + r.count + '</b></div>';
+      if (outAt[r.name]) html += '<div class="t-warn" style="display:block">خلص ' + colorAr[r.name] + ' الساعة ' + outAt[r.name] + '</div>';
+    }
+    $("tStock").innerHTML = html;
+
     var notes = {
       5: "شغل نظيف. مفيش شكاوى والفلوس مظبوطة.",
       4: "وردية حلوة. واحد أو اتنين مشيوا زعلانين.",
@@ -385,11 +496,24 @@
     if (summaryTimer) { clearTimeout(summaryTimer); summaryTimer = null; }
     shiftOver = false;
     cash = 0; served = 0; complaints = 0;
+    changeFault = 0;
+    printed = null;
+    outAt = {};
+    clockMin = 5 * 60;
+    PHASE = "pre";
+    window.CASH.reset();
+    window.STOCK.reset();
+    showChange(0);
+    $("pre").classList.add("on");
+    $("actionBtn").style.display = "none";
+    renderPreRows();
+    updateClock(0);
+    updateHud();
     printed = null;
     R.ticket.visible = false;
     $("summary").classList.remove("on");
     $("patience").style.display = "none";
-    for (var i = 0; i < passengers.length; i++) S.scene.remove(passengers[i].root);
+    for (var i = 0; i < passengers.length; i++) releaseChar(passengers[i]);
     passengers.length = 0;
     fillQueue();
     for (var k = 0; k < passengers.length; k++) {
@@ -430,6 +554,125 @@
         }, 800);
       });
     }, 2500);
+  }
+
+
+  function fmtClock(min) {
+    var h = Math.floor(min / 60) % 24, m = Math.floor(min % 60);
+    var hh = ((h + 11) % 12) + 1;
+    return hh + ":" + (m < 10 ? "0" + m : m) + (h < 12 ? " ص" : " م");
+  }
+
+  function renderPreRows() {
+    var rows = window.STOCK.list(), html = "";
+    for (var i = 0; i < rows.length; i++) {
+      var r = rows[i];
+      var on = window.STOCK.loadedName === r.name ? " loaded" : "";
+      html += '<div class="pre-row' + on + '"><span class="sw" style="background:' + r.css + '"></span>'
+        + '<span class="nm">' + colorAr[r.name] + '</span><span class="ct">' + r.count + '</span></div>';
+    }
+    $("preRows").innerHTML = html;
+  }
+
+  function doLoad(i) {
+    var rows = window.STOCK.list();
+    if (!rows[i]) return;
+    window.STOCK.load(rows[i].name);
+    snd("paper");
+    toast("الطابعة محمّلة " + colorAr[rows[i].name]);
+    renderPreRows();
+  }
+
+  function doPrint(batch) {
+    var r = window.STOCK.print(batch);
+    if (!r.ok) { toast("حمّل لون في الطابعة الأول"); snd("complain"); return; }
+    snd("print");
+    toast("طبع " + window.STOCK.batch + " تذكرة " + colorAr[r.name]);
+    renderPreRows();
+  }
+
+  function totalStock() {
+    var rows = window.STOCK.list(), n = 0;
+    for (var i = 0; i < rows.length; i++) n += rows[i].count;
+    return n;
+  }
+
+  function openWindow() {
+    if (PHASE !== "pre") return;
+    if (!totalStock()) { toast("مفيش تذاكر. اطبع الأول"); snd("complain"); return; }
+    PHASE = "day";
+    clockMin = OPEN_MIN;
+    toastTimer = 0;
+    var tt = $("toast"); if (tt) { tt.style.display = "none"; tt.textContent = ""; }
+    $("pre").classList.remove("on");
+    window.CROWD.setTarget(crowdByScale[scaleIdx]);
+    snd("chime");
+    fillQueue();
+    updateHud();
+  }
+
+  function updateClock(dt) {
+    if (PHASE === "day") {
+      clockMin += dt * MIN_PER_SEC;
+      if (clockMin >= CLOSE_MIN) {
+        clockMin = CLOSE_MIN;
+        PHASE = "closing";
+        shiftOver = true;
+        toast("قفلنا. الشباك اتقفل الساعة 11:15");
+        summaryTimer = setTimeout(showSummary, 2600);
+      }
+    }
+    var el = $("sClock");
+    if (el) el.textContent = fmtClock(clockMin);
+    var pc = $("preClock");
+    if (pc) pc.textContent = fmtClock(clockMin);
+  }
+
+  function tap3d(obj) {
+    if (!obj) return;
+    var c = $("gl"), r = c.getBoundingClientRect();
+    var v = obj.getWorldPosition(new THREE.Vector3()).project(R.camera);
+    var x = r.left + (v.x + 1) / 2 * r.width;
+    var y = r.top + (1 - v.y) / 2 * r.height;
+    var e = new PointerEvent("pointerdown", { clientX: x, clientY: y, bubbles: true });
+    c.dispatchEvent(e);
+  }
+
+  function onCashEvent(ev) {
+    if (ev.ev === "tookNote") { snd("paper"); toast("خدت " + ev.amount + " ج.م"); }
+    else if (ev.ev === "drawerOpen") { snd("drawer"); }
+    else if (ev.ev === "drawerShut") { snd("drawer"); }
+    else if (ev.ev === "took") {
+      snd("coin");
+      showChange(Math.max(0, ev.left));
+      toast("طلعت " + ev.value + " ج.م");
+    } else if (ev.ev === "needOpen") { toast("افتح الدرج الأول"); }
+    else if (ev.ev === "empty") { toast("مفيش فكة " + ev.value + " في الدرج"); snd("complain"); }
+  }
+
+  var _ray = null, _ndc = null;
+
+  function onTap(e) {
+    if (PHASE === "closing") return;
+    if (!_ray) { _ray = new THREE.Raycaster(); _ndc = new THREE.Vector2(); }
+    var c = $("gl"), r = c.getBoundingClientRect();
+    _ndc.x = ((e.clientX - r.left) / r.width) * 2 - 1;
+    _ndc.y = -((e.clientY - r.top) / r.height) * 2 + 1;
+    _ray.setFromCamera(_ndc, R.camera);
+    var cashHits = _ray.intersectObjects(window.CASH.targets(), false);
+    if (cashHits.length) {
+      var ev = window.CASH.tap(cashHits[0].object);
+      if (ev) onCashEvent(ev);
+      return;
+    }
+    var hits = _ray.intersectObjects(window.STOCK.targets(), false);
+    if (hits.length) {
+      var o = hits[0].object;
+      if (o.userData.batchKey) { doPrint(o.userData.batchKey); return; }
+      if (o.userData.printKey) { doPrint(); return; }
+      if (o.userData.stockIndex !== undefined) { doLoad(o.userData.stockIndex); return; }
+    }
+    if (PHASE === "pre" && R.openPick && _ray.intersectObject(R.openPick, false).length) openWindow();
   }
 
   function boot() {
@@ -524,11 +767,139 @@
         setTimeout(function () { if (actionMode === "hand") handOver(); }, 3000);
 
       }
+      window.STOCK.init(S.scene, M.fares);
+      window.CASH.init(S.scene);
       window.CROWD.init(S.scene);
-      window.CROWD.setTarget(crowdByScale[scaleIdx]);
+      window.CROWD.setTarget(0);
+      if (location.hash === "#pre2") {
+        setTimeout(function () {
+          var rows = window.STOCK.list();
+          for (var i = 0; i < rows.length; i++) { doLoad(i); doPrint(); }
+        }, 800);
+      }
+      if (location.hash === "#pre3") {
+        setTimeout(function () {
+          var rows = window.STOCK.list();
+          for (var i = 0; i < rows.length; i++) { doLoad(i); doPrint(); }
+          openWindow();
+        }, 800);
+      }
+      if (location.hash === "#chg" || location.hash === "#chgWrong") {
+        var wrong = location.hash === "#chgWrong";
+        window.__forceChange = true;
+        setTimeout(function () {
+          var rows = window.STOCK.list();
+          for (var i = 0; i < rows.length; i++) { doLoad(i); doPrint(); }
+          openWindow();
+        }, 700);
+        setTimeout(function () { window.KIOSK.open(); }, 1400);
+        setTimeout(function () {
+          window.KIOSK.setDestination(front() ? front().wants : M.windowStation);
+        }, 2000);
+        setTimeout(function () { document.getElementById("kPrint").click(); }, 2500);
+        setTimeout(function () {
+          tap3d(window.CASH.noteMesh);
+          setTimeout(function () { tap3d(window.CASH.drawerBox); }, 350);
+          setTimeout(function () {
+            (function step() {
+              var left = window.CASH.owed - window.CASH.taken;
+              if (wrong && left <= 0 && window.CASH.taken === window.CASH.owed) {
+                var cs0 = window.CASH.comps;
+                for (var j = 0; j < cs0.length; j++) if (cs0[j].userData.noteValue === 5) { tap3d(cs0[j]); break; }
+                setTimeout(function () { handOver(); }, 300);
+                return;
+              }
+              if (left <= 0) { handOver(); return; }
+              var v = left >= 20 ? 20 : left >= 10 ? 10 : left >= 5 ? 5 : 1;
+              var cs = window.CASH.comps, pick = null;
+              for (var i = 0; i < cs.length; i++) if (cs[i].userData.noteValue === v) pick = cs[i];
+              if (pick) tap3d(pick);
+              setTimeout(step, 200);
+            })();
+          }, 700);
+        }, 4200);
+      }
+      if (location.hash === "#empty") {
+        setTimeout(function () {
+          var rows = window.STOCK.list();
+          for (var i = 0; i < rows.length; i++) if (rows[i].name === "red") doLoad(i);
+          doPrint(20);
+          openWindow();
+          function printKey() {
+            var t = window.STOCK.targets();
+            for (var j = 0; j < t.length; j++) if (t[j].userData && t[j].userData.printKey) return t[j];
+            return null;
+          }
+          var f = 0, phase = 0, printed = 0;
+          window.__drive = function () {
+            f++;
+            if (phase === 0) { if (f > 20) { phase = 1; f = 0; } return; }
+            if (phase === 1) {
+              var p = front();
+              if (!p || p.state !== "waiting") { f = 0; return; }
+              if (!window.STOCK.countOf("red")) {
+                window.KIOSK.open();
+                window.KIOSK.setDestination("helwan");
+                document.getElementById("kPrint").click();
+                window.__drive = null;
+                return;
+              }
+              window.KIOSK.open();
+              window.KIOSK.setDestination("helwan");
+              document.getElementById("kPrint").click();
+              printed++;
+              phase = 2; f = 0; return;
+            }
+            if (phase === 2) { if (f > 14) { if (actionMode === "hand") handOver(); phase = 3; f = 0; } return; }
+            if (phase === 3) { if (f > 45) { phase = 1; f = 0; } return; }
+          };
+        }, 700);
+      }
+      if (location.hash === "#tally") {
+        setTimeout(function () {
+          var rows = window.STOCK.list();
+          for (var i = 0; i < rows.length; i++) { doLoad(i); doPrint(); }
+          openWindow();
+        }, 700);
+        function sale(opts) {
+          opts = opts || {};
+          window.__forceChange = opts.forceChange !== false;
+          if (actionMode !== "kiosk") window.KIOSK.open();
+          window.KIOSK.setDestination(front() ? front().wants : M.windowStation);
+          setTimeout(function () { document.getElementById("kPrint").click(); }, 400);
+          if (opts.leaveNote) { setTimeout(function () { handOver(); }, 1200); return; }
+          setTimeout(function () {
+            tap3d(window.CASH.noteMesh);
+            setTimeout(function () { tap3d(window.CASH.drawerBox); }, 300);
+            setTimeout(function () {
+              (function step() {
+                var left = window.CASH.owed - window.CASH.taken;
+                if (left <= 0) { handOver(); return; }
+                var v = left >= 20 ? 20 : left >= 10 ? 10 : left >= 5 ? 5 : 1;
+                var cs = window.CASH.comps, pick = null;
+                for (var i = 0; i < cs.length; i++) if (cs[i].userData.noteValue === v) pick = cs[i];
+                if (pick) tap3d(pick);
+                setTimeout(step, 180);
+              })();
+            }, 600);
+          }, 1400);
+        }
+        setTimeout(function () { sale({}); }, 1600);
+        setTimeout(function () { sale({}); }, 6200);
+        setTimeout(function () { sale({ leaveNote: true }); }, 10800);
+        setTimeout(function () {
+          clockMin = CLOSE_MIN; PHASE = "closing";
+          $("pre").classList.remove("on");
+          showSummary();
+        }, 14200);
+      }
       if (location.hash === "#perf") runPerf();
       $("boot").style.display = "none";
-      fillQueue();
+      $("pre").classList.add("on");
+      $("actionBtn").style.display = "none";
+      $("gl").addEventListener("pointerdown", onTap);
+      renderPreRows();
+      updateClock(0);
       updateHud();
       window.KIOSK.drawScreen();
 

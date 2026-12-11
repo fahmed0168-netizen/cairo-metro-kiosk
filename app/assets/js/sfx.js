@@ -165,6 +165,12 @@
       tone(1320, 0.09, { type: "sine", gain: 0.04, delay: 0.11 });
     },
 
+    // the cash drawer sliding out and stopping
+    drawer: function () {
+      noise(0.18, { type: "bandpass", freq: 700, gain: 0.06, attack: 0.01, sweep: 340 });
+      tone(96, 0.14, { type: "sine", gain: 0.05, delay: 0.09, slideTo: 70 });
+    },
+
     // unhappy passenger
     complain: function () {
       tone(210, 0.30, { type: "sawtooth", gain: 0.045, slideTo: 150 });

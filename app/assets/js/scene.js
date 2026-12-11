@@ -125,6 +125,12 @@ window.SCENE = (function () {
     // the serving tray in the gap
     scene.add(box(0.62, 0.03, 0.26, matMetal, 0, 0.965, glassZ - 0.06));
 
+    // invisible pick plane over the glass: tapping the window opens it
+    var openPick = new THREE.Mesh(new THREE.PlaneGeometry(3.2, 0.95), new THREE.MeshBasicMaterial({ visible: false }));
+    openPick.position.set(0, 1.42, glassZ + 0.05);
+    scene.add(openPick);
+    S.openPick = openPick;
+
     // ---- monitor ----
     var screenCanvas = document.createElement("canvas");
     screenCanvas.width = 256; screenCanvas.height = 160;

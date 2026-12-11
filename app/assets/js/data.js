@@ -141,7 +141,7 @@ window.METRO = (function () {
       { maxStations: 9, price: 10, name: "yellow", css: "#d9b62c", paper: "#e8c53a" },
       { maxStations: 16, price: 12, name: "green", css: "#2f8f5b", paper: "#7cc08a" },
       { maxStations: 23, price: 15, name: "mauve", css: "#9a5fa6", paper: "#c39ac8" },
-      { maxStations: 999, price: 20, name: "navy", css: "#2a3f7a", paper: "#7d90c9" }
+      { maxStations: 999, price: 20, name: "red", css: "#c0392b", paper: "#e06a5c" }
     ],
     seniorFactor: 0.5,
     subscriptions: {
