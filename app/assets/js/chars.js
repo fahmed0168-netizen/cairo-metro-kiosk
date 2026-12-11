@@ -71,6 +71,13 @@ window.CHARS = (function () {
     b.quaternion.copy(r.q).multiply(_q);
   }
 
+  function armTo(ch, side, a) {
+    if (a > 1.25) a = 1.25;
+    if (a < -0.55) a = -0.55;
+    if (side === "L") setRot(ch, "LeftArm", 1.24 * a, 0, -1.24 + 0.94 * a);
+    else setRot(ch, "RightArm", -1.24 + 0.74 * a, 0, 1.10 * a);
+  }
+
   // dt in seconds; opts: walk 0..1, talk 0..1, reach 0..1, walkRate
   function pose(ch, dt, opts) {
     var speed = opts.walkRate || 5.2;
@@ -108,13 +115,14 @@ window.CHARS = (function () {
     setRot(ch, "LeftFoot", -kneeL * 0.4 + Math.sin(p) * 0.08 * w, 0, 0);
     setRot(ch, "RightFoot", -kneeR * 0.4 - Math.sin(p) * 0.08 * w, 0, 0);
 
-    // arms: rest pose is a T-pose, so arms are brought down first, then swung
-    var armSwing = Math.sin(p) * 0.34 * w;
+    // arms: the rest pose is a T-pose and the two arm bones are mirrored, so
+    // each arm has its own path from hanging down to reaching forward.
+    // a = 0 hangs down, a = 1 reaches forward at shoulder height.
     var gesture = Math.sin(p * 2.4) * 0.14 * tw;
-    var reach = rw * 1.15;
-    setRot(ch, "LeftArm", armSwing + gesture * 0.4, 0, -1.24 + gesture * 0.25);
-    setRot(ch, "RightArm", -armSwing - gesture * 0.4 - reach, 0, 1.24 - gesture * 0.25);
-    setRot(ch, "LeftForeArm", -0.22 - Math.abs(armSwing) * 0.35, 0, -0.12);
+    var swingAmp = 0.42;
+    armTo(ch, "L", -Math.sin(p) * swingAmp * w + gesture * 0.5);
+    armTo(ch, "R", Math.sin(p) * swingAmp * w + gesture * 0.5 + rw * 1.15);
+    setRot(ch, "LeftForeArm", -0.22 - Math.abs(Math.sin(p)) * 0.18 * w, 0, -0.12);
     setRot(ch, "RightForeArm", -0.22 - rw * 0.25, 0, 0.12);
     setRot(ch, "RightHand", -rw * 0.2, 0, 0.05);
   }

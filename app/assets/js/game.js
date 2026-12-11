@@ -281,9 +281,16 @@
       if (toastTimer <= 0) $("toast").style.display = "none";
     }
 
+    var tJs = window.__perf ? performance.now() : 0;
     updatePassengers(dt);
+    window.CROWD.update(dt);
     animateTicket(dt);
     animateArms(dt);
+    if (window.__perf) {
+      window.__perf.js += performance.now() - tJs;
+      window.__perf.frames++;
+      window.__perf.ms += dt * 1000;
+    }
 
     // gentle camera life
     var t = now / 1000;
@@ -309,14 +316,22 @@
   var scale = scales[0];
   var frameAvg = 16, frameCount = 0;
 
+  var crowdByScale = [10, 8, 6, 4, 2];
+
+  function setCrowdForScale() {
+    if (window.CROWD) window.CROWD.setTarget(crowdByScale[scaleIdx]);
+  }
+
   function adaptQuality(ms) {
     frameAvg = frameAvg * 0.9 + ms * 0.1;
     frameCount++;
     if (frameCount < 45) return;
     if (frameAvg > 34 && scaleIdx < scales.length - 1) {
       scaleIdx++; scale = scales[scaleIdx]; frameCount = 0; frameAvg = 16; fit();
+      setCrowdForScale();
     } else if (frameAvg < 17 && scaleIdx > 0) {
       scaleIdx--; scale = scales[scaleIdx]; frameCount = 0; frameAvg = 16; fit();
+      setCrowdForScale();
     } else {
       frameCount = 0;
     }
@@ -385,6 +400,38 @@
     toast("وردية جديدة");
   }
 
+
+  // Frame-cost probe: same scene twice, once with the crowd and once without.
+  function runPerf() {
+    var e = $("err");
+    e.style.display = "block";
+    var out = "PERF ";
+    function measure(label, ms, done) {
+      window.__perf = { js: 0, frames: 0, ms: 0 };
+      setTimeout(function () {
+        var p = window.__perf;
+        window.__perf = null;
+        var per = p.frames ? (p.ms / p.frames) : 0;
+        var js = p.frames ? (p.js / p.frames) : 0;
+        out += label + " vis=" + window.CROWD.visibleCount + " total=" + per.toFixed(1) + "ms js=" + js.toFixed(2) + "ms draws="
+          + (S.renderer.info.render.calls) + " tris=" + S.renderer.info.render.triangles + " | ";
+        e.textContent = out;
+        done();
+      }, ms);
+    }
+    setTimeout(function () {
+      measure("crowd" + window.CROWD.count, 2500, function () {
+        window.CROWD.setShown(false);
+        setTimeout(function () {
+          measure("nocrowd", 2500, function () {
+            window.CROWD.setShown(true);
+            e.textContent = out + " END";
+          });
+        }, 800);
+      });
+    }, 2500);
+  }
+
   function boot() {
     hud.cash = $("sCash"); hud.served = $("sServed");
     hud.complaints = $("sComplaints"); hud.queue = $("sQueue");
@@ -404,6 +451,7 @@
     window.__noSway = !!location.hash;
     if (location.hash === "#cam") { R.camera.position.set(0.2, 2.4, 3.2); R.camera.rotation.set(-0.28, 0, 0); }
     if (location.hash === "#side") { R.camera.position.set(3.0, 1.6, -1.4); R.camera.rotation.set(-0.05, 1.35, 0); }
+    if (location.hash === "#hall") { R.camera.position.set(0, 1.95, 0.75); R.camera.rotation.set(-0.14, 0, 0); }
     window.addEventListener("resize", fit);
     window.addEventListener("orientationchange", function () { setTimeout(fit, 250); });
 
@@ -476,6 +524,9 @@
         setTimeout(function () { if (actionMode === "hand") handOver(); }, 3000);
 
       }
+      window.CROWD.init(S.scene);
+      window.CROWD.setTarget(crowdByScale[scaleIdx]);
+      if (location.hash === "#perf") runPerf();
       $("boot").style.display = "none";
       fillQueue();
       updateHud();
