@@ -43,7 +43,7 @@ window.KIOSK = (function () {
 
   function fareInfo() {
     if (!dest) return null;
-    return N.fareFor(M.windowStation, dest, false);
+    return N.fareFor(M.windowStation, dest, !!(window.GAME && window.GAME.seniorNow));
   }
 
   function drawMap() {
@@ -169,7 +169,8 @@ window.KIOSK = (function () {
     el.origin.textContent = M.stations[M.windowStation].ar;
     el.dest.textContent = dest ? M.stations[dest].ar : "—";
     if (f) {
-      el.fare.innerHTML = '<bdi>' + f.stations + '</bdi> محطة · <bdi>' + f.price + '</bdi> ج.م';
+      el.fare.innerHTML = '<bdi>' + f.stations + '</bdi> محطة · <bdi>' + f.price + '</bdi> ج.م'
+        + (f.senior ? ' · معاش' : '');
       el.fare.style.background = f.tier.css;
       el.print.disabled = false;
     } else {

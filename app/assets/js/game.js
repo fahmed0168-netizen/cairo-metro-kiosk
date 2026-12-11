@@ -687,7 +687,8 @@
       toast: toast,
       get cash() { return cash; },
       get served() { return served; },
-      get complaints() { return complaints; }
+      get complaints() { return complaints; },
+      get seniorNow() { return !!(front() && front().senior); }
     };
 
     fit();
@@ -892,6 +893,36 @@
           $("pre").classList.remove("on");
           showSummary();
         }, 14200);
+      }
+      if (location.hash === "#senior") {
+        setTimeout(function () {
+          var rows = window.STOCK.list();
+          for (var i = 0; i < rows.length; i++) { doLoad(i); doPrint(); }
+          openWindow();
+        }, 700);
+        setTimeout(function () {
+          var p = front();
+          if (p) p.senior = true;
+          window.__forceChange = true;
+          window.KIOSK.open();
+          window.KIOSK.setDestination(p && p.wants ? p.wants : "helwan");
+          setTimeout(function () { document.getElementById("kPrint").click(); }, 500);
+          setTimeout(function () {
+            tap3d(window.CASH.noteMesh);
+            setTimeout(function () { tap3d(window.CASH.drawerBox); }, 300);
+            setTimeout(function () {
+              (function step() {
+                var left = window.CASH.owed - window.CASH.taken;
+                if (left <= 0) { handOver(); return; }
+                var v = left >= 20 ? 20 : left >= 10 ? 10 : left >= 5 ? 5 : 1;
+                var cs = window.CASH.comps, pick = null;
+                for (var i = 0; i < cs.length; i++) if (cs[i].userData.noteValue === v) pick = cs[i];
+                if (pick) tap3d(pick);
+                setTimeout(step, 180);
+              })();
+            }, 600);
+          }, 1900);
+        }, 1600);
       }
       if (location.hash === "#perf") runPerf();
       $("boot").style.display = "none";
