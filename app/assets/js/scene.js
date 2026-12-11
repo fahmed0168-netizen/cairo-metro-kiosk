@@ -167,13 +167,32 @@ window.SCENE = (function () {
     var slot = box(0.24, 0.012, 0.02, new THREE.MeshBasicMaterial({ color: 0x101014 }), 0.55, 1.12, -0.85);
     scene.add(slot);
 
-    // a ticket that slides out of the printer
-    var ticket = new THREE.Mesh(new THREE.PlaneGeometry(0.16, 0.09), new THREE.MeshLambertMaterial({ map: paperTex() }));
+    // a ticket that slides out of the printer, with the fare printed on its face
+    var tCan = document.createElement("canvas");
+    tCan.width = 128; tCan.height = 72;
+    var tTex = new THREE.CanvasTexture(tCan);
+    tTex.minFilter = THREE.LinearFilter;
+    var ticket = new THREE.Mesh(new THREE.PlaneGeometry(0.16, 0.09), new THREE.MeshLambertMaterial({ map: tTex }));
     ticket.rotation.x = -Math.PI / 2;
     ticket.position.set(0.55, 1.135, -0.90);
     ticket.visible = false;
     scene.add(ticket);
     S.ticket = ticket;
+    S.setTicketFace = function (info) {
+      var g = tCan.getContext("2d"), w = tCan.width, h = tCan.height;
+      g.fillStyle = info.paper || "#e8c53a"; g.fillRect(0, 0, w, h);
+      g.fillStyle = "rgba(0,0,0,0.10)";
+      for (var y = 10; y < h; y += 11) g.fillRect(0, y, w, 1);
+      g.fillStyle = "#1b1f27";
+      g.textAlign = "center";
+      g.font = "bold 15px sans-serif";
+      g.fillText("مترو القاهرة", w / 2, 20);
+      g.font = "bold 13px sans-serif";
+      g.fillText(info.dest || "", w / 2, 40);
+      g.font = "bold 17px sans-serif";
+      g.fillText(String(info.price) + " ج.م" + (info.senior ? " · معاش" : ""), w / 2, 62);
+      tTex.needsUpdate = true;
+    };
 
     // ---- the hall the passengers stand in ----
     var pillarMat = new THREE.MeshLambertMaterial({ color: 0xc9c2b4 });

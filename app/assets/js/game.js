@@ -6,6 +6,12 @@
   var cash = 0, served = 0, complaints = 0;
   var shiftLen = 9999, shiftOver = false, summaryTimer = null;
   var outAt = {};   // colour -> clock time its stack ran dry
+  // ---- pacing: change these two numbers to make the shift easier or harder ----
+  var PATIENCE_WINDOW = 25;    // seconds the passenger at the window waits
+  var PATIENCE_QUEUE = 35;     // seconds the ones behind him wait
+  var ARRIVAL_SECONDS = 4.5;   // one new passenger walks in this often
+  var QUEUE_MAX = 4;           // people in the queue at once
+  var spawnTimer = 0;
   var printed = null;      // { dest, fare, senior }
   var ticketT = 0;
   var last = 0;
@@ -79,7 +85,7 @@
     ch.state = "arriving";
     ch.targetZ = -1.9;
     ch.patience = 0;
-    ch.maxPatience = 52 + Math.random() * 18;
+    ch.maxPatience = PATIENCE_WINDOW;
     ch.reachTimer = 0;
     S.scene.add(ch.root);
     return ch;
@@ -174,6 +180,14 @@
     }
     snd("print");
     printed = { type: order.type || "single", dest: order.dest, fare: order.fare, term: order.term };
+    if (R.setTicketFace) {
+      R.setTicketFace({
+        dest: order.type === "pass" ? M.subscriptions[order.term].labelAr : M.stations[order.dest].ar,
+        price: order.fare.price,
+        senior: !!order.fare.senior,
+        paper: order.fare.tier ? order.fare.tier.paper : "#dfe3e8"
+      });
+    }
     ticketT = 0;
     R.ticket.visible = true;
     R.ticket.position.set(0.55, 1.135, -0.9);
@@ -304,7 +318,8 @@
 
       if (i === 0 && p.state === "waiting") {
         p.patience += dt;
-        var frac = 1 - p.patience / p.maxPatience;
+        var lim = (i === 0) ? PATIENCE_WINDOW : PATIENCE_QUEUE;
+        var frac = 1 - p.patience / lim;
         if (frac <= 0) {
           complaints++;
           setSubtitle("أنا مستعجل، سيبك");
@@ -326,7 +341,9 @@
       }
     }
 
-    while (passengers.length < 4 && !shiftOver) {
+    spawnTimer = Math.min(spawnTimer + dt, ARRIVAL_SECONDS);
+    while (passengers.length < QUEUE_MAX && !shiftOver && spawnTimer >= ARRIVAL_SECONDS) {
+      spawnTimer -= ARRIVAL_SECONDS;
       var np = makePassenger(Math.floor(Math.random() * 12), -6.2);
       np.state = "arriving";
       passengers.push(np);
