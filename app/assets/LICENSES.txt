@@ -1,0 +1,23 @@
+CAIRO METRO TICKET KIOSK - THIRD PARTY LICENCES
+
+three.js r147
+  Copyright 2010-2022 Three.js Authors
+  MIT License. https://github.com/mrdoob/three.js/blob/r147/LICENSE
+  Bundled as assets/vendor/three.min.js, FBXLoader.js, GLTFLoader.js, SkeletonUtils.js
+
+fflate 0.8.2
+  Copyright Arjun Barrett
+  MIT License. https://github.com/101arrowz/fflate/blob/master/LICENSE
+  Bundled as assets/vendor/fflate.min.js (used by the FBX loader)
+
+Animated Characters 2 (character model, rig and skin textures)
+  Created and distributed by Kenney, www.kenney.nl
+  License: Creative Commons Zero, CC0 1.0 Universal
+  http://creativecommons.org/publicdomain/zero/1.0/
+  "You can use this content for personal, educational, and commercial purposes.
+   Support by crediting 'Kenney' or 'www.kenney.nl' (this is not a requirement)"
+  Bundled as assets/model_character.js and assets/skins.js (re-encoded, resized).
+
+Everything else in this build - the room, counter, glass, monitor, printer, ticket
+rolls, the kiosk interface, the network map and all animation - was written for this
+game and is generated in code.

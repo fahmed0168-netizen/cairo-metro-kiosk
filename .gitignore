@@ -1,0 +1,6 @@
+# signing key: never published
+keystore.jks
+*.jks
+# build output
+build/
+*.apk
