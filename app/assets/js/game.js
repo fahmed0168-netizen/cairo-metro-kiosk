@@ -355,6 +355,11 @@
     if (!R.ticket.visible) return;
     ticketT += dt;
     var t = Math.min(1, ticketT / 0.7);
+    var grow = 1 + 1.3 * t;          // larger while it is in his hand
+    R.ticket.scale.set(grow, grow, 1);
+    // tip it up so the fare faces him instead of lying flat on the counter
+    R.ticket.rotation.x = -Math.PI / 2 + t * 1.05;
+    R.ticket.position.y = 1.135 + t * 0.10;
     R.ticket.position.z = -0.90 + t * 0.14;
     R.ticket.position.y = 1.135 + Math.sin(t * Math.PI) * 0.006;
   }
