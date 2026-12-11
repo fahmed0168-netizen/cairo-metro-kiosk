@@ -842,8 +842,8 @@
                 window.KIOSK.open();
                 window.KIOSK.setDestination("helwan");
                 document.getElementById("kPrint").click();
-                window.__drive = null;
-                return;
+                setTimeout(function () { window.KIOSK.close(); }, 500);
+                phase = 4; f = 0; return;
               }
               window.KIOSK.open();
               window.KIOSK.setDestination("helwan");
@@ -853,6 +853,7 @@
             }
             if (phase === 2) { if (f > 14) { if (actionMode === "hand") handOver(); phase = 3; f = 0; } return; }
             if (phase === 3) { if (f > 45) { phase = 1; f = 0; } return; }
+            if (phase === 4) { if (f > 100) { phase = 1; f = 0; } return; }
           };
         }, 700);
       }
@@ -922,6 +923,11 @@
               })();
             }, 600);
           }, 1900);
+          setTimeout(function () {
+            clockMin = CLOSE_MIN; PHASE = "closing";
+            $("pre").classList.remove("on");
+            showSummary();
+          }, 5200);
         }, 1600);
       }
       if (location.hash === "#perf") runPerf();
